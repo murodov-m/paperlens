@@ -93,13 +93,13 @@ def make_handler(papers_dir: Path, html_path: Path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Corpus Callosum")
+    ap = argparse.ArgumentParser(description="PaperLens")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--papers", default="papers")
     args = ap.parse_args()
     handler = make_handler(Path(args.papers), Path(__file__).parent / "index.html")
     httpd = HTTPServer(("127.0.0.1", args.port), handler)
-    print(f"Corpus Callosum running at http://127.0.0.1:{args.port}")
+    print(f"PaperLens running at http://127.0.0.1:{args.port}")
     httpd.serve_forever()
 
 

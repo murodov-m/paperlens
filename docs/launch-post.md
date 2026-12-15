@@ -1,4 +1,4 @@
-# Launch post + entry form copy
+# PaperLens: launch post + entry form copy
 
 ## X post (tag @subquadratic, #BuiltWithSavant #contest)
 
@@ -10,7 +10,7 @@ No chunking. No RAG. No vector DB.
 
 ## Short description (form, max 500 chars)
 
-Corpus Callosum is a document-intelligence tool for research corpora: it fetches full papers from arXiv (LaTeX source, not PDF scraps), sends every complete paper to SubQ Savant in a single high-reasoning request, and renders a structured literature review: themes, conflicting findings with verbatim quotes and paper/section references, research gaps, methodological patterns, central papers, and future directions. Because the whole corpus sits in one context, it finds conflicts and connections across papers that retrieval cannot: the conflicting passages share no keywords, so nothing can be fetched until everything has been read.
+PaperLens is a document-intelligence tool for research corpora: it fetches full papers from arXiv (LaTeX source, not PDF scraps), sends every complete paper to SubQ Savant in a single high-reasoning request, and renders a structured literature review: themes, conflicting findings with verbatim quotes and paper/section references, research gaps, methodological patterns, central papers, and future directions. Because the whole corpus sits in one context, it finds conflicts and connections across papers that retrieval cannot: the conflicting passages share no keywords, so nothing can be fetched until everything has been read.
 
 ## Demo
 

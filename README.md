@@ -1,4 +1,4 @@
-# Corpus Callosum
+# PaperLens
 
 Cross-document insight from research papers, in one long context.
 
