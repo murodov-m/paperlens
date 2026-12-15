@@ -22,3 +22,24 @@ class TestCleanLatex(unittest.TestCase):
     def test_never_crashes_on_garbage(self):
         out = papers.clean_latex("\\begin{itemize}\n\\item one\n\\end{itemize}\n$$ x_1^2 $$\n\\unknown{a}{b}")
         self.assertIsInstance(out, str)
+
+
+from pathlib import Path
+import tempfile
+
+class TestCorpus(unittest.TestCase):
+    def test_save_and_load_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            meta = papers.PaperMeta("2612.22714", "A Title", "A. Author, B. Author", 2026)
+            papers.save_paper(Path(d), meta, "[SECTION: Intro]\nHello world.")
+            loaded = papers.load_papers(Path(d))
+            self.assertEqual(loaded[0].meta.arxiv_id, "2612.22714")
+            self.assertEqual(loaded[0].meta.title, "A Title")
+            self.assertIn("Hello world.", loaded[0].text)
+
+    def test_stats(self):
+        with tempfile.TemporaryDirectory() as d:
+            papers.save_paper(Path(d), papers.PaperMeta("1", "T", "A", 2026), "x" * 400)
+            stats = papers.papers_stats(papers.load_papers(Path(d)))
+            self.assertEqual(stats["papers"], 1)
+            self.assertEqual(stats["est_tokens"], stats["chars"] // 4)
