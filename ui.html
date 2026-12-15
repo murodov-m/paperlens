@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contradiction Finder</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131824; --line: #232a3a; --text: #e6e9f0;
+    --dim: #8a93a8; --accent: #7c5cff; --high: #ff4d5e; --medium: #ffb020; --low: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 28px 32px 20px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: .2px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 32px 80px; }
+  .toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+           padding: 12px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .stats { color: var(--dim); font-size: 13px; }
+  .stats b { color: var(--text); }
+  #status { color: var(--dim); font-size: 13px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--dim);
+             border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+             vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px;
+           text-transform: uppercase; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+  .badge.high { background: rgba(255,77,94,.15); color: var(--high); }
+  .badge.medium { background: rgba(255,176,32,.15); color: var(--medium); }
+  .badge.low { background: rgba(107,114,128,.2); color: #9ca3af; }
+  .claim { font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+  .sides { display: grid; gap: 10px; }
+  .side { border-left: 3px solid var(--line); padding: 6px 12px; }
+  .side .src { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+  .side blockquote { margin: 0; color: #c9cfdd; font-style: italic; font-size: 14px; }
+  .empty { color: var(--dim); padding: 40px 0; text-align: center; }
+  .error { background: rgba(255,77,94,.1); border: 1px solid rgba(255,77,94,.4); color: #ffb3ba;
+           border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; white-space: pre-wrap; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+  ul { margin: 8px 0 0; padding-left: 20px; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contradiction <span>Finder</span></h1>
+  <div class="sub">Every article goes into one SubQ Savant request. Cross-checked against the whole pile, not a search result.</div>
+</header>
+<main>
+  <div class="toolbar">
+    <button id="go">Find contradictions</button>
+    <div class="stats" id="stats">Loading corpus...</div>
+    <div id="status"></div>
+  </div>
+  <div id="error"></div>
+  <div id="results"></div>
+  <div id="corpus"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let busy = false;
+
+async function loadCorpus() {
+  try {
+    const r = await fetch("/api/corpus");
+    const d = await r.json();
+    const s = d.stats;
+    $("stats").innerHTML = `<b>${s.articles}</b> articles · <b>${s.chars.toLocaleString()}</b> chars · <b>~${s.est_tokens.toLocaleString()}</b> est. tokens`;
+    $("corpus").innerHTML = d.articles.length
+      ? `<details><summary>corpus (${d.articles.length} files)</summary><ul>${d.articles.map(a => `<li><b>${a.id}</b> · ${a.chars.toLocaleString()} chars</li>`).join("")}</ul></details>`
+      : `<div class="empty">The corpus folder is empty. Drop .txt, .md or .json articles into corpus/ and reload.</div>`;
+    $("go").disabled = d.articles.length === 0;
+  } catch (e) {
+    $("stats").textContent = "Could not reach the server.";
+  }
+}
+
+function showError(msg) { $("error").innerHTML = `<div class="error">${esc(msg)}</div>`; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function analyze() {
+  if (busy) return;
+  busy = true;
+  $("go").disabled = true;
+  $("error").innerHTML = "";
+  $("results").innerHTML = "";
+  $("status").innerHTML = `<span class="spinner"></span>Reading the whole corpus in one request... this can take a minute.`;
+  const started = Date.now();
+  try {
+    const r = await fetch("/api/analyze", { method: "POST" });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    render(d, (Date.now() - started) / 1000);
+  } catch (e) {
+    showError("Analysis failed: " + e.message);
+  } finally {
+    busy = false;
+    $("go").disabled = false;
+    $("status").textContent = "";
+  }
+}
+
+function render(d, wall) {
+  const cs = d.contradictions;
+  $("status").textContent = `${cs.length} contradiction${cs.length === 1 ? "" : "s"} found · Savant took ${d.elapsed_s}s · ${wall.toFixed(0)}s wall`;
+  if (!cs.length) {
+    $("results").innerHTML = `<div class="empty">No contradictions found across ${d.stats.articles} articles.</div>`;
+    return;
+  }
+  const order = { high: 0, medium: 1, low: 2 };
+  cs.sort((a, b) => order[a.severity] - order[b.severity]);
+  $("results").innerHTML = `<div class="grid">` + cs.map(c => `
+    <div class="card">
+      <span class="badge ${c.severity}">${c.severity}</span>
+      <div class="claim">${esc(c.claim)}</div>
+      <div class="sides">
+        ${c.sides.map(s => `<div class="side"><div class="src">${esc(s.article_id)}</div><blockquote>${esc(s.quote)}</blockquote></div>`).join("")}
+      </div>
+    </div>`).join("") + `</div>`;
+}
+
+$("go").addEventListener("click", analyze);
+loadCorpus();
+</script>
+</body>
+</html>
