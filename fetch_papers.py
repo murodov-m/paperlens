@@ -22,17 +22,32 @@ API = "http://export.arxiv.org/api/query?"
 
 
 def _entries(params: dict) -> list[dict]:
-    raw = urllib.request.urlopen(API + urllib.parse.urlencode(params), timeout=120).read()
-    root = ET.fromstring(raw)
+    try:
+        raw = urllib.request.urlopen(API + urllib.parse.urlencode(params), timeout=120).read()
+    except OSError as ex:  # URLError and friends
+        print("warning: arxiv API request failed -", ex)
+        return []
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        print("warning: arxiv returned non-XML")
+        return []
     out = []
     for e in root.findall("a:entry", NS):
-        url = e.find("a:id", NS).text
-        aid = re.sub(r"v\d+$", "", url.split("/abs/", 1)[-1])
+        id_el = e.find("a:id", NS)
+        pub_el = e.find("a:published", NS)
+        title_el = e.find("a:title", NS)
+        if not (id_el is not None and id_el.text and pub_el is not None and pub_el.text):
+            print("warning: skipping malformed arxiv entry")
+            continue
+        aid = re.sub(r"v\d+$", "", id_el.text.split("/abs/", 1)[-1])
         out.append({
             "id": aid,
-            "title": " ".join(e.find("a:title", NS).text.split()),
-            "authors": ", ".join(a.find("a:name", NS).text for a in e.findall("a:author", NS)),
-            "year": int(e.find("a:published", NS).text[:4]),
+            "title": " ".join((title_el.text or aid).split()),
+            "authors": ", ".join(
+                a.find("a:name", NS).text for a in e.findall("a:author", NS)
+                if a.find("a:name", NS) is not None),
+            "year": int(pub_el.text[:4]),
         })
     return out
 

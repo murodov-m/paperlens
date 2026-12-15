@@ -60,11 +60,16 @@ def build_messages(papers: list[Paper], question: str) -> list[dict]:
 
 def call_savant(papers: list[Paper], question: str, use_cache: bool = True) -> str:
     messages = build_messages(papers, question)
-    key = hashlib.sha256(json.dumps(messages).encode("utf-8")).hexdigest()[:16]
+    config = {"messages": messages, "model": savant.MODEL, "reasoning_effort": "high", "max_tokens": 16000}
+    key = hashlib.sha256(json.dumps(config).encode("utf-8")).hexdigest()[:16]
     cache_file = CACHE_DIR / f"{key}.json"
     if use_cache and cache_file.is_file():
         return json.loads(cache_file.read_text(encoding="utf-8"))["raw"]
     raw = savant.chat(messages, reasoning_effort="high", max_tokens=16000)
+    try:
+        parse_report(raw)  # never cache a reply we can't use
+    except ReviewError:
+        return raw
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file.write_text(
         json.dumps({"question": question, "papers": [p.meta.arxiv_id for p in papers], "raw": raw}),
