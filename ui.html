@@ -74,7 +74,7 @@ async function loadCorpus() {
     const s = d.stats;
     $("stats").innerHTML = `<b>${s.articles}</b> articles · <b>${s.chars.toLocaleString()}</b> chars · <b>~${s.est_tokens.toLocaleString()}</b> est. tokens`;
     $("corpus").innerHTML = d.articles.length
-      ? `<details><summary>corpus (${d.articles.length} files)</summary><ul>${d.articles.map(a => `<li><b>${a.id}</b> · ${a.chars.toLocaleString()} chars</li>`).join("")}</ul></details>`
+      ? `<details><summary>corpus (${d.articles.length} files)</summary><ul>${d.articles.map(a => `<li><b>${esc(a.id)}</b> · ${a.chars.toLocaleString()} chars</li>`).join("")}</ul></details>`
       : `<div class="empty">The corpus folder is empty. Drop .txt, .md or .json articles into corpus/ and reload.</div>`;
     $("go").disabled = d.articles.length === 0;
   } catch (e) {

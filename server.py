@@ -42,9 +42,22 @@ def make_handler(corpus_dir: Path, html_path: Path):
             if self.path != "/api/analyze":
                 self._send(404, {"error": "not found"})
                 return
-            length = int(self.headers.get("Content-Length") or 0)
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json":
+                self._send(415, {"error": "Content-Type must be application/json"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
             if length:
                 self.rfile.read(length)
+            try:
+                self._analyze()
+            except Exception as e:  # never drop the connection without a JSON error
+                self._send(500, {"error": f"internal error: {e}"})
+
+        def _analyze(self):
             arts = corpus.load_corpus(corpus_dir)
             if not arts:
                 self._send(400, {"error": "corpus is empty - add articles to the corpus folder"})

@@ -22,3 +22,10 @@ class TestAnalyze(unittest.TestCase):
         self.assertEqual(analyze.parse_contradictions(raw), [])
         with self.assertRaises(analyze.AnalyzeError):
             analyze.parse_contradictions("not json at all")
+
+    def test_preserves_unicode_newlines_and_quotes(self):
+        raw = '{"contradictions": [{"claim": "m\\u00e8tre", "severity": "high", "sides": [{"article_id": "a", "quote": "ligne 1\\n\\u00ab 12 morts \\u00bb"}, {"article_id": "b", "quote": "ligne 1\\n\\u00ab 14 morts \\u00bb"}]}]}'
+        out = analyze.parse_contradictions(raw)
+        self.assertEqual(out[0]["claim"], "mètre")
+        self.assertIn("\n", out[0]["sides"][0]["quote"])
+        self.assertIn("« 12 morts »", out[0]["sides"][0]["quote"])

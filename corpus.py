@@ -1,5 +1,6 @@
 """Load a news corpus from a directory of article files."""
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,9 +38,20 @@ def load_corpus(directory: Path) -> list[Article]:
     if not directory.is_dir():
         return []
     articles = []
+    used: set[str] = set()
     for path in sorted(directory.iterdir()):
         if path.is_file() and path.suffix.lower() in _SUPPORTED:
-            articles.append(_load_one(path))
+            try:
+                article = _load_one(path)
+            except (json.JSONDecodeError, OSError, UnicodeError) as e:
+                print(f"warning: skipping {path.name}: {e}", file=sys.stderr)
+                continue
+            base, n = article.id, 1
+            while article.id in used:
+                n += 1
+                article.id = f"{base}-{n}"
+            used.add(article.id)
+            articles.append(article)
     return articles
 
 

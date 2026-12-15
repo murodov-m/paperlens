@@ -2,32 +2,88 @@
 import tempfile, unittest, threading, json, urllib.request, urllib.error
 from pathlib import Path
 from http.server import HTTPServer
+from unittest import mock
 import server
+import savant
+
+
+def serve(corpus_dir: Path, html: Path):
+    httpd = HTTPServer(("127.0.0.1", 0), server.make_handler(corpus_dir, html))
+    t = threading.Thread(target=httpd.handle_request, daemon=True)
+    t.start()
+    return httpd, t
+
 
 class TestServer(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        (d / "a.txt").write_text("Title A\nbody", encoding="utf-8")
+        self.html = d / "ui.html"
+        self.html.write_text("<html></html>", encoding="utf-8")
+        self.dir = d
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _request(self, path, data=None, headers=None):
+        httpd, t = serve(self.dir, self.html)
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{httpd.server_port}{path}",
+                data=data, headers=headers or {}, method="POST" if data is not None else "GET")
+            with urllib.request.urlopen(req) as r:
+                return json.loads(r.read())
+        finally:
+            httpd.server_close()
+            t.join(timeout=5)
+
     def test_corpus_endpoint_lists_articles(self):
-        with tempfile.TemporaryDirectory() as d:
-            (Path(d) / "a.txt").write_text("Title A\nbody", encoding="utf-8")
-            html = Path(d) / "ui.html"; html.write_text("<html></html>", encoding="utf-8")
-            httpd = HTTPServer(("127.0.0.1", 0), server.make_handler(Path(d), html))
-            t = threading.Thread(target=httpd.handle_request); t.start()
-            with urllib.request.urlopen(f"http://127.0.0.1:{httpd.server_port}/api/corpus") as r:
-                data = json.loads(r.read())
-            httpd.server_close(); t.join()
-            self.assertEqual(data["articles"][0]["id"], "a")
-            self.assertEqual(data["stats"]["articles"], 1)
+        data = self._request("/api/corpus")
+        self.assertEqual(data["articles"][0]["id"], "a")
+        self.assertEqual(data["stats"]["articles"], 1)
 
     def test_analyze_rejects_empty_corpus(self):
-        with tempfile.TemporaryDirectory() as d:
-            html = Path(d) / "ui.html"; html.write_text("<html></html>", encoding="utf-8")
-            httpd = HTTPServer(("127.0.0.1", 0), server.make_handler(Path(d), html))
-            t = threading.Thread(target=httpd.handle_request); t.start()
-            req = urllib.request.Request(
-                f"http://127.0.0.1:{httpd.server_port}/api/analyze",
-                data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
-            with self.assertRaises(urllib.error.HTTPError) as ctx:
-                urllib.request.urlopen(req)
-            self.assertEqual(ctx.exception.code, 400)
-            body = json.loads(ctx.exception.read())
-            self.assertIn("empty", body["error"])
-            httpd.server_close(); t.join()
+        with tempfile.TemporaryDirectory() as empty:
+            httpd, t = serve(Path(empty), self.html)
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{httpd.server_port}/api/analyze",
+                    data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req)
+                self.assertEqual(ctx.exception.code, 400)
+                body = json.loads(ctx.exception.read())
+                self.assertIn("empty", body["error"])
+            finally:
+                httpd.server_close()
+                t.join(timeout=5)
+
+    def test_analyze_requires_json_content_type(self):
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._request("/api/analyze", data=b"{}")
+        self.assertEqual(ctx.exception.code, 415)
+
+    def test_analyze_success_returns_contradictions(self):
+        payload = '{"contradictions": [{"claim": "n", "severity": "high", "sides": [{"article_id": "a", "quote": "q1"}, {"article_id": "a", "quote": "q2"}]}]}'
+        with mock.patch("savant.chat", return_value=payload):
+            data = self._request("/api/analyze", data=b"{}",
+                                 headers={"Content-Type": "application/json"})
+        self.assertEqual(data["contradictions"][0]["claim"], "n")
+        self.assertIn("elapsed_s", data)
+
+    def test_analyze_savant_error_returns_502_json(self):
+        with mock.patch("savant.chat", side_effect=savant.SavantError("boom")):
+            httpd, t = serve(self.dir, self.html)
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{httpd.server_port}/api/analyze",
+                    data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req)
+                self.assertEqual(ctx.exception.code, 502)
+                body = json.loads(ctx.exception.read())
+                self.assertIn("boom", body["error"])
+            finally:
+                httpd.server_close()
+                t.join(timeout=5)

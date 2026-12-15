@@ -54,12 +54,16 @@ def chat(
     )
     try:
         with _request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read())
+            raw = resp.read()
     except HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")[:500]
         raise SavantError(f"Savant HTTP {e.code}: {body}") from e
     except URLError as e:
         raise SavantError(f"Savant connection failed: {e.reason}") from e
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise SavantError(f"Savant returned non-JSON: {raw[:200]!r}") from e
     try:
         return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as e:

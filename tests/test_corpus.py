@@ -24,3 +24,18 @@ class TestCorpus(unittest.TestCase):
             self.assertEqual(stats["articles"], 1)
             self.assertEqual(stats["chars"], 402)
             self.assertEqual(stats["est_tokens"], 100)
+
+    def test_duplicate_stems_get_unique_ids(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.txt").write_text("T\none", encoding="utf-8")
+            (Path(d) / "a.md").write_text("T\ntwo", encoding="utf-8")
+            ids = [a.id for a in load_corpus(Path(d))]
+            self.assertEqual(len(ids), 2)
+            self.assertEqual(len(ids), len(set(ids)))
+
+    def test_malformed_json_file_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "bad.json").write_text("{not json", encoding="utf-8")
+            (Path(d) / "ok.txt").write_text("T\nfine", encoding="utf-8")
+            arts = load_corpus(Path(d))
+            self.assertEqual([a.id for a in arts], ["ok"])
