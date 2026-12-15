@@ -1,0 +1,282 @@
+{
+  "report": {
+    "summary": "The corpus centers on the long-context problem in LLMs and multimodal LLMs: how to define, measure, train, align, compress, and serve models over very long inputs. Across benchmarks, position papers, training studies, and systems papers, a recurring finding is that raw context length and retrieval/NIAH performance are weak proxies for genuine long-context understanding; tasks requiring dispersed evidence, multi-hop aggregation, referencing, long generation, and safety remain difficult. Methods papers show complementary routes: continued long-context training with carefully mixed long/short data, AI-feedback RL, test-time parameter-efficient learning, short-context bootstrapping, and KV-cache compression. Evaluation remains fragmented because benchmarks differ in length control, realism, metrics, contamination control, and whether they separate base ability from long-context ability.",
+    "themes": [
+      {
+        "name": "From length-only evaluation to capability-oriented benchmarks",
+        "description": "Several papers argue that input length alone is an uninformative descriptor of long-context difficulty. They propose taxonomies such as dispersion and scope, length-controlled real-task benchmarks, referencing tasks, long-generation tasks, live leakage-resistant benchmarks, and unified evaluation frameworks. Collectively they show that benchmark design choices determine what “long-context ability” means.",
+        "papers": [
+          "2407.00402",
+          "2505.19293",
+          "2507.09506",
+          "2410.04199",
+          "2510.17725",
+          "2507.04723",
+          "2311.04939",
+          "2502.17129"
+        ]
+      },
+      {
+        "name": "Retrieval/NIAH saturation and the difficulty of genuine long-dependency tasks",
+        "description": "Needle-in-a-haystack-style retrieval is easy to saturate and often fails to test relationships among evidence. Papers report steep drops on tasks requiring aggregation, timeline ordering, computation, referencing, multi-hop reasoning, and long generation, even for strong models.",
+        "papers": [
+          "2311.04939",
+          "2407.00402",
+          "2507.09506",
+          "2410.04199",
+          "2505.19293",
+          "2410.02660",
+          "2507.06415",
+          "2502.17129"
+        ]
+      },
+      {
+        "name": "Long-context training data and recipes are non-obvious",
+        "description": "Studies of continued pretraining and supervised fine-tuning find that data mixture matters more than sheer length: code repositories and books are strong long sources but must be mixed with high-quality short data; training beyond the evaluation length helps; short instruction data can suffice for SFT; and synthetic long SFT data can hurt in some settings. Other papers use AI feedback or test-time adaptation to improve long-context behavior.",
+        "papers": [
+          "2410.02660",
+          "2410.21252",
+          "2507.06415",
+          "2405.15318",
+          "2411.06899"
+        ]
+      },
+      {
+        "name": "Serving and memory efficiency: KV cache, quantization, pruning, and acceleration",
+        "description": "Efficiency work targets the KV cache and attention execution. Findings include pruning’s relative robustness to context length versus low-bit quantization’s growing error, and the promise of query-calibrated mixed-precision RoPE-pair codebooks with fused decoding. Surveys and frameworks situate these optimizations alongside sparse attention, retrieval-augmented generation, and inference acceleration.",
+        "papers": [
+          "2612.22714",
+          "2406.06773",
+          "2507.04723",
+          "2502.17129"
+        ]
+      },
+      {
+        "name": "Alternative routes to long-context capability",
+        "description": "Instead of only scaling context windows, papers explore short-context bootstrapping with adaptive access and utilization, parameter-efficient test-time learning with LoRA memory, AI-feedback DPO for long-context responses, retrieval and sparse processing, and KV-cache compression. These methods often match or beat larger long-context baselines on selected tasks.",
+        "papers": [
+          "2405.15318",
+          "2507.06415",
+          "2410.21252",
+          "2612.22714",
+          "2507.04723"
+        ]
+      },
+      {
+        "name": "Metrics: base ability, judges, and task-specific scoring",
+        "description": "Metrics are a central methodological concern. Papers propose separating base ability from long-context ability, using LLM-as-judge, task decompositions, exact match/F1, KL divergence for compression, and human evaluation. They show that aggregate scores can rank models differently from long-context-specific metrics.",
+        "papers": [
+          "2505.19293",
+          "2510.17725",
+          "2410.02660",
+          "2404.18532",
+          "2311.04939",
+          "2406.06773",
+          "2507.09506"
+        ]
+      },
+      {
+        "name": "Multimodal and multi-image long context is emerging but thinner",
+        "description": "MileBench evaluates MLLMs on multi-image long contexts and finds that open-source models degrade as image count grows. The survey notes that video is the most discussed multimodal long-context case. Compared with text, multimodal long-context benchmarks and training recipes remain less developed.",
+        "papers": [
+          "2404.18532",
+          "2502.17129"
+        ]
+      },
+      {
+        "name": "Contamination, freshness, and live evaluation",
+        "description": "Papers use post-2022 documents, adversarial option shuffling, no-context filters, chronological splits, and arXiv-based live updates to reduce leakage. Others note that static benchmarks are vulnerable and that synthetic contamination-resistant tasks may trade realism for control.",
+        "papers": [
+          "2311.04939",
+          "2404.18532",
+          "2505.19293",
+          "2510.17725",
+          "2507.09506"
+        ]
+      },
+      {
+        "name": "Safety, alignment, and trustworthiness in long contexts",
+        "description": "Long-context safety is framed as query-harmful, partially harmful, and fully harmful contexts. LongSafety shows that short-context safety alignment plus long-context general alignment is insufficient, while LongReward uses multi-dimensional AI feedback to improve helpfulness, logicality, faithfulness, and completeness.",
+        "papers": [
+          "2411.06899",
+          "2410.21252",
+          "2502.17129",
+          "2311.04939"
+        ]
+      }
+    ],
+    "conflicts": [
+      {
+        "claim": "Whether synthetic long-context tasks are a valid basis for measuring long-context ability.",
+        "sides": [
+          {
+            "paper_id": "2507.09506",
+            "section": "Paper Citation",
+            "quote": "This result again supports Ref-Long's design of including both synthetic and real-world subsets, where LCLMs' results on synthetic subsets are more aligning with their sizes since data contamination is avoided."
+          },
+          {
+            "paper_id": "2505.19293",
+            "section": "Introduction",
+            "quote": "Synthetic benchmarks such as NIAH or Passkey Retrieval often demand the retrieval of a source (e.g., a string of digits or a phrase) that bears no semantic or task relevance to the padding content (e.g., unrelated blog posts). This kind of highly artificial task does not properly reflect how LLMs are utilized in typical real-world settings, where information of similar nature is often joined together for a reader to understand and digest."
+          }
+        ]
+      },
+      {
+        "claim": "Whether long-context tasks are adequately captured by short-context retrieval and synthesis, or require capabilities that retrieval-style benchmarks miss.",
+        "sides": [
+          {
+            "paper_id": "2405.15318",
+            "section": "Introduction",
+            "quote": "In this paper, we argue that most long-context tasks are short-context solvable."
+          },
+          {
+            "paper_id": "2507.09506",
+            "section": "Related Works",
+            "quote": "First, they only require LCLMs to retrieve keys from documents without considering the relationships between keys and their surrounding context, making the tasks relatively simple."
+          }
+        ]
+      }
+    ],
+    "gaps": [
+      {
+        "question": "How can long-context ability be defined and measured consistently across text, multimodal, generation, safety, and efficiency?",
+        "why": "Benchmarks differ in tasks, lengths, metrics, and evaluation settings, and several papers explicitly call for a shared taxonomy rather than length-only comparisons.",
+        "papers": [
+          "2407.00402",
+          "2505.19293",
+          "2502.17129",
+          "2507.04723"
+        ]
+      },
+      {
+        "question": "What tasks genuinely require both large scope and high dispersion, and how can they be built?",
+        "why": "The position paper identifies this quadrant as severely under-explored; referencing and long-generation benchmarks show that such tasks are still rare and hard.",
+        "papers": [
+          "2407.00402",
+          "2507.09506",
+          "2410.04199"
+        ]
+      },
+      {
+        "question": "How can long-context evaluation avoid data contamination while remaining realistic?",
+        "why": "Live updates, post-cutoff documents, adversarial filters, and synthetic tasks each address part of the problem but trade off realism, cost, and control.",
+        "papers": [
+          "2510.17725",
+          "2505.19293",
+          "2507.09506",
+          "2404.18532"
+        ]
+      },
+      {
+        "question": "What are the optimal long/short data mixtures and training objectives for long-context pretraining and post-training?",
+        "why": "Training studies report surprising results about long-data ratios, synthetic SFT data, and sequence length, while alternative methods use rewards or test-time adaptation.",
+        "papers": [
+          "2410.02660",
+          "2410.21252",
+          "2507.06415"
+        ]
+      },
+      {
+        "question": "How can long-context models be aligned for safety without sacrificing capability, especially for long outputs?",
+        "why": "LongSafety focuses on long-input, short-output scenarios; LongReward relies on an expensive external judge; the survey notes alignment evaluation is still under-developed.",
+        "papers": [
+          "2411.06899",
+          "2410.21252",
+          "2502.17129"
+        ]
+      },
+      {
+        "question": "How do compression techniques affect long-context reasoning, safety, and robustness across models and tasks?",
+        "why": "Compression studies often use limited models and task sets, and rarely test safety or multimodal long context.",
+        "papers": [
+          "2406.06773",
+          "2612.22714",
+          "2502.17129"
+        ]
+      },
+      {
+        "question": "How should long-context multimodal models be trained and evaluated for multiple images and long video?",
+        "why": "MileBench shows sharp degradation as image count grows, and the survey identifies long video as a major but still-open multimodal challenge.",
+        "papers": [
+          "2404.18532",
+          "2502.17129"
+        ]
+      },
+      {
+        "question": "When do retrieval, short-context bootstrapping, RAG, and full long-context models complement or replace each other?",
+        "why": "Papers reach different conclusions about whether long tasks are short-context solvable and whether retrieval is sufficient, and the survey notes an ongoing debate.",
+        "papers": [
+          "2405.15318",
+          "2507.09506",
+          "2502.17129",
+          "2507.06415"
+        ]
+      },
+      {
+        "question": "How can long-context reward models and judges be made reliable and cheap?",
+        "why": "Current AI-feedback methods use off-the-shelf LLMs with many calls, and judge-based metrics can be confounded by style and base ability.",
+        "papers": [
+          "2410.21252",
+          "2505.19293",
+          "2510.17725"
+        ]
+      }
+    ],
+    "methods": [
+      "Benchmark construction ranges from synthetic NIAH/passkey and length-controlled distractor assembly to human-annotated long-dependency QA and live arXiv-based generation tasks; this diversity makes cross-paper comparison difficult.",
+      "Evaluation metrics include exact match, F1, ROUGE, BERTScore, GPT-4/4o-as-judge, human evaluation, KL divergence for compression, and proposed base-ability-adjusted scores; judge-based metrics are sensitive to prompt and output style.",
+      "Training studies use continued pretraining, long-context SFT, DPO with AI feedback, meta-learning of LoRA adapters at test time, and short-context bootstrapping; most are at 7–10B scale and on limited GPU budgets.",
+      "Efficiency work combines KV-cache quantization, pruning, mixed-precision allocation, fused kernels, sparse attention, and RAG; evaluations often use RULER, reasoning tasks, and a few models rather than safety or multimodal tasks.",
+      "Most empirical papers rely on a small number of model families and benchmarks, so generality claims are limited by compute and by benchmark contamination.",
+      "Several papers explicitly call for evaluating after SFT, separating base ability from long-context ability, and checking that short-context performance is preserved.",
+      "Data contamination is addressed inconsistently: some papers use post-cutoff documents, adversarial sets, no-context filters, or chronological splits, while others rely on public benchmarks."
+    ],
+    "central_papers": [
+      {
+        "paper_id": "2502.17129",
+        "why": "A broad survey that organizes the corpus’s technical space into architecture, infrastructure, training, evaluation, multimodal context, and ten open questions."
+      },
+      {
+        "paper_id": "2407.00402",
+        "why": "A position paper that supplies the clearest conceptual taxonomy for long-context difficulty: dispersion and scope."
+      },
+      {
+        "paper_id": "2505.19293",
+        "why": "Introduces a length-controlled benchmark and a metric that explicitly separates base ability from long-context ability, a recurring methodological concern across the corpus."
+      },
+      {
+        "paper_id": "2410.02660",
+        "why": "Provides a detailed empirical recipe for long-context training and argues for evaluating on diverse downstream tasks after SFT rather than perplexity or simple NIAH."
+      },
+      {
+        "paper_id": "2612.22714",
+        "why": "A concrete KV-cache compression system that connects a sensitivity metric, allocation algorithm, storage layout, and fused decoding with quality and runtime measurements."
+      },
+      {
+        "paper_id": "2507.06415",
+        "why": "Represents the test-time-learning alternative to standard long-context finetuning and evaluates length extrapolation and positional robustness."
+      },
+      {
+        "paper_id": "2311.04939",
+        "why": "An influential long-context benchmark that distinguishes short-dependency from long-dependency tasks and documents failures of strong commercial and open models."
+      }
+    ],
+    "future_directions": [
+      "Develop a shared taxonomy and reporting standard for long-context tasks that records scope, dispersion, output length, modality, safety, and evaluation protocol.",
+      "Build high-scope, high-dispersion tasks with controllable length and realistic documents, including long-output generation, referencing, and multi-hop aggregation.",
+      "Invest in live, contamination-resistant evaluation with transparent update cycles, adversarial validation, and no-context or prior-knowledge filters.",
+      "Report base-ability-adjusted metrics alongside raw scores and validate LLM judges against human evaluation.",
+      "Study long-context safety and alignment for long outputs, multi-turn interactions, agentic use, and multimodal inputs, not only long-input short-output QA.",
+      "Co-design long-context training data mixtures with efficiency methods such as KV-cache compression, sparse attention, and RAG, and measure energy, latency, and quality trade-offs together.",
+      "Extend test-time learning and reward-based post-training to larger models, longer contexts, and more tasks, comparing them with full long-context training under matched compute.",
+      "Create multimodal long-context benchmarks and training recipes for multi-image, video, and document inputs.",
+      "Standardize evaluation frameworks to reduce confounding from prompts, inference hyperparameters, hardware, and implementation details."
+    ]
+  },
+  "stats": {
+    "papers": 16,
+    "chars": 1150027,
+    "est_tokens": 287506
+  },
+  "elapsed_s": 208.2
+}

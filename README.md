@@ -1,3 +1,10 @@
+# Contradiction Finder & Research Corpus Reviewer
+
+Two long-context tools in one repo, both built on SubQ Savant:
+
+- **Contradiction Finder** (`/`): finds conflicts across a news corpus.
+- **Research Corpus Reviewer** (`/review`): turns a pile of full research papers into a structured literature review: themes, conflicts with quotes, gaps, methods, central papers, future directions.
+
 # Contradiction Finder
 
 Point it at a pile of news articles. It sends the **entire corpus to SubQ Savant in one request** and shows every place two articles disagree on hard facts: numbers, names, dates, places. Quotes side by side, severity ranked.
@@ -27,6 +34,20 @@ The app calls `subq-savant-1.4` through the SubQ API (OpenAI-compatible, `https:
 ## Demo corpus
 
 `corpus/` ships eight short fictional news articles about a tunnel collapse in Aurora Bay, with four deliberately planted contradictions (death toll, tunnel length, collapse date, mayor's name). Savant finds all four and nothing else.
+
+## Research Corpus Reviewer
+
+```bash
+# fetch papers (arXiv, LaTeX source -> clean text)
+python fetch_papers.py --query '"long-context" AND cat:cs.CL' --max 15
+# or: python fetch_papers.py --ids 2612.22714,2612.22625
+
+# open http://127.0.0.1:8000/review and click Review corpus
+```
+
+Every full paper goes into ONE SubQ Savant request (high reasoning). The demo corpus is 16 cs.CL papers, ~1.15M chars, ~287k tokens, and the review output is committed at `docs/demo-report.json`. Paper full texts are never committed; the fetch command reproduces them.
+
+**Why long context matters here:** cross-paper conflicts and themes emerge only when the model reads whole papers side by side. A RAG pipeline retrieves chunks that look similar to the question, but the interesting conflict is between a method in Paper A's Section 4 and a result in Paper B's Table 2, which share no keywords. Retrieval can't choose what to fetch before the conflict is known; Savant reads everything at once. No chunks, no vector database, no retrieval.
 
 ## Tests
 
